@@ -16,18 +16,6 @@
   --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --paper:#0e1014; --card:#171a21; --ink:#eceef3; --muted:#a0a7b4; --line:#2a2f38; --surface:#1d2129;
-    --accent:#7b9bff; --accent-ink:#0b1022; --accent-soft:#1b2442; --good:#4fd1a5; --good-soft:#12291f; --bad:#ff8b7e; --bad-soft:#2e1614;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --paper:#0e1014; --card:#171a21; --ink:#eceef3; --muted:#a0a7b4; --line:#2a2f38; --surface:#1d2129;
-  --accent:#7b9bff; --accent-ink:#0b1022; --accent-soft:#1b2442; --good:#4fd1a5; --good-soft:#12291f; --bad:#ff8b7e; --bad-soft:#2e1614;
-  color-scheme:dark;
-}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
