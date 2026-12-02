@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor de Logo em Silhueta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Uma única caixa central: enviar → baixar. Ajustes escondidos. */
+:root{
+  --paper:#f3f4f7; --card:#ffffff; --ink:#15171c; --muted:#5d6370; --line:#dfe2e8; --surface:#f6f7fa;
+  --accent:#1f4fd8; --accent-ink:#ffffff; --accent-soft:#e9efff; --good:#12775a; --good-soft:#e6f5ef; --bad:#b42318; --bad-soft:#fdecea;
+  --display:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0e1014; --card:#171a21; --ink:#eceef3; --muted:#a0a7b4; --line:#2a2f38; --surface:#1d2129;
+    --accent:#7b9bff; --accent-ink:#0b1022; --accent-soft:#1b2442; --good:#4fd1a5; --good-soft:#12291f; --bad:#ff8b7e; --bad-soft:#2e1614;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0e1014; --card:#171a21; --ink:#eceef3; --muted:#a0a7b4; --line:#2a2f38; --surface:#1d2129;
+  --accent:#7b9bff; --accent-ink:#0b1022; --accent-soft:#1b2442; --good:#4fd1a5; --good-soft:#12291f; --bad:#ff8b7e; --bad-soft:#2e1614;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:40px 16px 56px;display:flex;flex-direction:column;gap:24px}
+header{text-align:center;display:flex;flex-direction:column;gap:8px}
+h1{font:600 clamp(26px,5.5vw,34px)/1.15 var(--display);margin:0;letter-spacing:-.005em;text-wrap:balance}
+.lead{margin:0;color:var(--muted);font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05)}
+.step{display:flex;flex-direction:column;gap:12px}
+.step-head{display:flex;align-items:center;gap:10px;font:600 17px/1.2 var(--body)}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font:600 14px/1 var(--display)}
+.loaded .num.n1{background:var(--good);color:#fff}
+
+/* Envio */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 16px;
+  border:2px dashed var(--line);border-radius:16px;background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop .icon{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;margin-bottom:4px}
+.drop .big{font:600 18px/1.25 var(--body)}
+.drop .small{color:var(--muted);font-size:14px}
+.file{display:none;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.loaded .drop{display:none}
+.loaded .file{display:flex}
+.file img{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--line);flex:none}
+.file .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.file .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-ghost{font:600 14px/1 var(--body);border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;cursor:pointer;flex:none}
+.btn-ghost:hover{border-color:var(--ink)}
+
+.status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--muted)}
+.status .dot{width:16px;height:16px;flex:none;border-radius:50%;display:none}
+.status.busy .dot{display:block;border:2.5px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
+.status.done{color:var(--good)}
+.status.done .dot{display:block;background:var(--good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.status.err{color:var(--bad)}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.status.busy .dot{animation-duration:2.4s}.drop{transition:none}}
+
+/* Downloads */
+.dls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:520px){.dls{grid-template-columns:1fr}}
+.dl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);
+  color:var(--ink);font-family:var(--body);cursor:pointer;text-align:center}
+.dl .t{font:600 19px/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.dl .d{font-size:13px;color:var(--muted)}
+.dl.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dl.main .d{color:var(--accent-ink);opacity:.85}
+.dl:hover:not([disabled]){border-color:var(--accent)}
+.dl:not(.main):hover:not([disabled]){background:var(--accent-soft)}
+.dl.main:hover:not([disabled]){filter:brightness(1.08)}
+.dl[disabled]{opacity:.4;cursor:not-allowed}
+.dl:focus-visible,.btn-ghost:focus-visible,.link:focus-visible,summary:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.locked{color:var(--muted);font-size:14px;text-align:center}
+.loaded .locked{display:none}
+.toast{min-height:20px;font-size:14px;font-weight:600;color:var(--good);text-align:center}
+.toast:empty{display:none}
+.toast.err{color:var(--bad)}
+
+/* Ajustes */
+.tune{border-top:1px solid var(--line);padding-top:6px;display:none}
+.loaded .tune{display:block}
+.tune summary{cursor:pointer;list-style:none;font-size:14px;font-weight:600;color:var(--accent);padding:8px 0;text-align:center}
+.tune summary::-webkit-details-marker{display:none}
+.tune-body{display:flex;flex-direction:column;gap:16px;padding-top:8px}
+#preview{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;place-items:center;min-height:110px}
+#preview svg{display:block;width:100%;height:auto;max-height:200px}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl label,.ctl .lbl{font-weight:600;font-size:15px}
+.ctl .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{position:relative}
+.chip input[type=radio]{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.chip span{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;font-size:14px}
+.chip input:checked + span{border-color:var(--accent);background:var(--accent-soft)}
+.chip input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.sw{width:14px;height:14px;border-radius:50%;border:1px solid var(--ink);display:inline-block}
+input[type=color]{width:24px;height:24px;border:0;padding:0;background:none;cursor:pointer}
+.tune-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--accent);font:600 14px var(--body);cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.link[disabled]{opacity:.4;cursor:not-allowed}
+.privacy{display:flex;gap:8px;justify-content:center;align-items:center;color:var(--muted);font-size:13px;text-align:center}
+.privacy svg{flex:none}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+
+<header>
+  <h1>Logo em silhueta</h1>
+  <p class="lead">Envie seu logo e baixe em uma cor só, pronto para usar.</p>
+</header>
+
+<div class="card">
+  <section class="step" aria-labelledby="h-1">
+    <div class="step-head"><span class="num n1" aria-hidden="true">1</span><span id="h-1">Envie o logo</span></div>
+    <label class="drop" id="drop" for="file">
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/*">
+      <span class="icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+      <span class="big">Clique aqui ou arraste a imagem</span>
+      <span class="small">PNG, JPG ou WEBP. Também dá para colar com Ctrl+V.</span>
+    </label>
+    <div class="file">
+      <img id="thumb" alt="">
+      <div class="info">
+        <span class="name" id="fileName">logo.png</span>
+        <div class="status" id="status" role="status" aria-live="polite"><i class="dot" aria-hidden="true"></i><span id="statusText">Convertendo seu logo…</span></div>
+      </div>
+      <button class="btn-ghost" id="reset" type="button">Trocar</button>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h-2">
+    <div class="step-head"><span class="num" aria-hidden="true">2</span><span id="h-2">Baixe no formato que precisar</span></div>
+    <div class="dls">
+      <button class="dl main" id="dlSvg" type="button" disabled><span class="t">SVG</span><span class="d">Para gráfica, Canva e corte</span></button>
+      <button class="dl" id="dlPdf" type="button" disabled><span class="t">PDF</span><span class="d">Para imprimir ou enviar</span></button>
+      <button class="dl" id="dlPng" type="button" disabled><span class="t">PNG</span><span class="d">Para redes e documentos</span></button>
+    </div>
+    <p class="locked">Os botões liberam assim que você enviar o logo.</p>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <details class="tune" id="tune">
+    <summary>Resultado não ficou bom? Ajuste aqui</summary>
+    <div class="tune-body">
+      <div id="preview"></div>
+      <div class="ctl">
+        <label for="sens">Sensibilidade ao fundo</label>
+        <input id="sens" type="range" min="0" max="100" value="65">
+        <div class="ends"><span>Sobrou fundo? Diminua</span><span>Faltou parte? Aumente</span></div>
+      </div>
+      <div class="ctl">
+        <label for="fill">Preencher brilhos e falhas</label>
+        <input id="fill" type="range" min="0" max="3" value="2" step="1">
+        <div class="ends"><span>Nada</span><span id="fillVal">Médio</span><span>Muito</span></div>
+      </div>
+      <div class="ctl">
+        <span class="lbl" id="colorLbl">Cor</span>
+        <div class="chips" role="radiogroup" aria-labelledby="colorLbl">
+          <label class="chip"><input type="radio" name="col" value="#000000" checked><span><i class="sw" style="background:#000"></i>Preto</span></label>
+          <label class="chip"><input type="radio" name="col" value="#ffffff"><span><i class="sw" style="background:#fff"></i>Branco</span></label>
+          <label class="chip"><input type="radio" name="col" value="custom"><span>Outra <input id="custom" type="color" value="#1f4fd8" aria-label="Escolher outra cor"></span></label>
+        </div>
+      </div>
+      <div class="tune-foot">
+        <button class="link" id="defaults" type="button">Voltar ao padrão</button>
+        <button class="link" id="copySvg" type="button" disabled>Copiar código SVG</button>
+      </div>
+    </div>
+  </details>
+</div>
+
+<p class="privacy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Sua imagem é convertida no próprio navegador e não é enviada a nenhum servidor.</p>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var MAXSIDE = 2000;
+var DEFAULTS = { sens:65, fill:2, color:"#000000" };
+var FILL_NAMES = ["Nada","Pouco","Médio","Muito"];
+var LIBS = [
+  "https://cdn.jsdelivr.net/npm/imagetracerjs@1.2.6/imagetracer_v1.2.6.js",
+  "https://unpkg.com/imagetracerjs@1.2.6/imagetracer_v1.2.6.js"
+];
+
+var state = { img:null, url:null, name:"logo", result:null, color:"#000000", run:0 };
+
+/* ---------- carregar biblioteca de vetorização ---------- */
+var libReady = new Promise(function(resolve, reject){
+  var i = 0;
+  (function next(){
+    if (window.ImageTracer) return resolve();
+    if (i >= LIBS.length) return reject(new Error("lib"));
+    var s = document.createElement("script");
+    s.src = LIBS[i++];
+    s.onload = function(){ window.ImageTracer ? resolve() : next(); };
+    s.onerror = next;
+    document.head.appendChild(s);
+  })();
+});
+libReady.catch(function(){});
+
+/* ---------- utilidades de imagem ---------- */
+function sepFilter(src, W, H, r, mode){
+  // mode: 0 = máximo, 1 = mínimo, 2 = média
+  if (r < 1) return src;
+  var tmp = new Float32Array(W*H), out = new Float32Array(W*H);
+  var x, y, k, v, a, idx, n = 2*r+1;
+  for (y=0; y<H; y++){
+    for (x=0; x<W; x++){
+      a = mode===0 ? -1 : (mode===1 ? 2 : 0);
+      for (k=-r; k<=r; k++){
+        var xx = x+k; xx = xx<0?0:(xx>=W?W-1:xx);
+        v = src[y*W+xx];
+        if (mode===0){ if (v>a) a=v; } else if (mode===1){ if (v<a) a=v; } else a+=v;
+      }
+      tmp[y*W+x] = mode===2 ? a/n : a;
+    }
+  }
+  for (y=0; y<H; y++){
+    for (x=0; x<W; x++){
+      a = mode===0 ? -1 : (mode===1 ? 2 : 0);
+      for (k=-r; k<=r; k++){
+        var yy = y+k; yy = yy<0?0:(yy>=H?H-1:yy);
+        v = tmp[yy*W+x];
+        if (mode===0){ if (v>a) a=v; } else if (mode===1){ if (v<a) a=v; } else a+=v;
+      }
+      out[y*W+x] = mode===2 ? a/n : a;
+    }
+  }
+  return out;
+}
+
+function estimateBackground(d, W, H){
+  var m = new Map(), total = 0, ring = 3;
+  function add(x, y){
+    var i = (y*W+x)*4, r = d[i], g = d[i+1], b = d[i+2];
+    var k = ((r>>4)<<8) | ((g>>4)<<4) | (b>>4);
+    var e = m.get(k);
+    if (!e){ e = [0,0,0,0]; m.set(k, e); }
+    e[0]++; e[1]+=r; e[2]+=g; e[3]+=b; total++;
+  }
+  var x, y, t;
+  for (y=0; y<H; y+=2){ for (t=0; t<ring && t<W; t++){ add(t,y); add(W-1-t,y); } }
+  for (x=0; x<W; x+=2){ for (t=0; t<ring && t<H; t++){ add(x,t); add(x,H-1-t); } }
+  var arr = Array.from(m.values()).sort(function(a,b){ return b[0]-a[0]; });
+  var keep = arr.filter(function(e){ return e[0]/total >= 0.04; }).slice(0,4);
+  if (!keep.length) keep.push(arr[0]);
+  return keep.map(function(e){ return [e[1]/e[0], e[2]/e[0], e[3]/e[0]]; });
+}
+
+function fillSmallHoles(f, W, H, maxArea){
+  // preenche regiões de fundo fechadas e pequenas (não ligadas à borda)
+  var N = W*H, seen = new Uint8Array(N), q = new Int32Array(N), i, s, e, p, x, y, touches;
+  for (i=0; i<N; i++){
+    if (seen[i] || f[i] >= 0.5) continue;
+    s = 0; e = 0; q[e++] = i; seen[i] = 1; touches = false;
+    while (s < e){
+      p = q[s++]; x = p % W; y = (p - x) / W;
+      if (x===0 || y===0 || x===W-1 || y===H-1) touches = true;
+      if (x>0   && !seen[p-1] && f[p-1] < 0.5){ seen[p-1]=1; q[e++]=p-1; }
+      if (x<W-1 && !seen[p+1] && f[p+1] < 0.5){ seen[p+1]=1; q[e++]=p+1; }
+      if (y>0   && !seen[p-W] && f[p-W] < 0.5){ seen[p-W]=1; q[e++]=p-W; }
+      if (y<H-1 && !seen[p+W] && f[p+W] < 0.5){ seen[p+W]=1; q[e++]=p+W; }
+    }
+    if (!touches && e <= maxArea){ for (s=0; s<e; s++) f[q[s]] = 1; }
+  }
+}
+
+function removeSpecks(f, W, H, minArea){
+  var N = W*H, seen = new Uint8Array(N), q = new Int32Array(N), i, s, e, p, x, y, dx, dy, nx, ny, np;
+  for (i=0; i<N; i++){
+    if (seen[i] || f[i] < 0.5) continue;
+    s = 0; e = 0; q[e++] = i; seen[i] = 1;
+    while (s < e){
+      p = q[s++]; x = p % W; y = (p - x) / W;
+      for (dy=-1; dy<=1; dy++){
+        for (dx=-1; dx<=1; dx++){
+          if (!dx && !dy) continue;
+          nx = x+dx; ny = y+dy;
+          if (nx<0 || ny<0 || nx>=W || ny>=H) continue;
+          np = ny*W+nx;
+          if (!seen[np] && f[np] >= 0.5){ seen[np]=1; q[e++]=np; }
+        }
+      }
+    }
+    if (e < minArea){ for (s=0; s<e; s++) f[q[s]] = 0; }
+  }
+}
+
+/* ---------- conversão principal ---------- */
+function convertImage(img, p){
+  var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  var s = Math.min(4, MAXSIDE / Math.max(w, h));
+  var W = Math.max(8, Math.round(w*s)), H = Math.max(8, Math.round(h*s));
+  s = W / w;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var ctx = cv.getContext("2d", { willReadFrequently:true });
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, W, H);
+  var d = ctx.getImageData(0, 0, W, H).data;
+  var N = W*H, i, f = new Float32Array(N);
+
+  var thr = 90 - p.sens*0.75;            // 15 a 90 (de 0 a 255)
+  var transparent = 0, count = 0;
+  for (i=3; i<d.length; i += 4*9){ count++; if (d[i] < 250) transparent++; }
+  var hasAlpha = transparent / count > 0.01;
+
+  if (hasAlpha){
+    var thrA = Math.max(0.12, Math.min(0.9, thr/100));
+    for (i=0; i<N; i++){ f[i] = Math.min(1, (d[i*4+3]/255) / (2*thrA)); }
+  } else {
+    var bg = estimateBackground(d, W, H), nb = bg.length, b, dist, best, dr, dg, db, o, ch;
+    // fundo neutro (branco, cinza, xadrez): cor viva conta como logo, mesmo quando é clara (reflexos dourados)
+    var neutral = bg.every(function(c){ return Math.max(c[0],c[1],c[2]) - Math.min(c[0],c[1],c[2]) < 24; });
+    for (i=0; i<N; i++){
+      o = i*4; best = 1e9;
+      for (b=0; b<nb; b++){
+        dr = d[o]-bg[b][0]; dg = d[o+1]-bg[b][1]; db = d[o+2]-bg[b][2];
+        dist = Math.sqrt(dr*dr + dg*dg + db*db) / 1.732;
+        if (dist < best) best = dist;
+      }
+      if (neutral){
+        ch = (Math.max(d[o],d[o+1],d[o+2]) - Math.min(d[o],d[o+1],d[o+2])) * 1.6;
+        if (ch > best) best = ch;
+      }
+      f[i] = Math.min(1, best / (2*thr));
+    }
+  }
+
+  // preencher brilhos e falhas
+  var lv = p.fill;
+  if (lv > 0){
+    var rad = [0, 2, 4, 6][lv];
+    f = sepFilter(f, W, H, rad, 0);
+    f = sepFilter(f, W, H, rad, 1);
+    fillSmallHoles(f, W, H, Math.round(N * [0, 0.0001, 0.0003, 0.0008][lv]));
+  }
+  removeSpecks(f, W, H, Math.max(20, Math.round(N*0.00003)));
+  f = sepFilter(f, W, H, 1, 2);
+  f = sepFilter(f, W, H, 1, 2);
+
+  var px = new Uint8ClampedArray(N*4), fg = 0;
+  for (i=0; i<N; i++){
+    var on = f[i] >= 0.5;
+    px[i*4+3] = 255;
+    if (on){ fg++; } else { px[i*4] = 255; px[i*4+1] = 255; px[i*4+2] = 255; }
+  }
+  if (fg < 30) return { empty:true, w:w, h:h };
+
+  var td = ImageTracer.imagedataToTracedata({ width:W, height:H, data:px }, {
+    pal:[{r:0,g:0,b:0,a:255},{r:255,g:255,b:255,a:255}],
+    colorsampling:0, numberofcolors:2, colorquantcycles:1,
+    ltres:1, qtres:1, pathomit:8, rightangleenhance:true,
+    blurradius:0, strokewidth:0, roundcoords:2, viewbox:true, linefilter:false
+  });
+  var layer = td.layers[0] || [], sc = 1/s, ops = [], shapes = 0, dstr = [];
+  function r2(n){ return Math.round(n*sc*100)/100; }
+  for (i=0; i<layer.length; i++){
+    var sg = layer[i].segments;
+    if (!sg || !sg.length) continue;
+    if (!layer[i].isholepath) shapes++;
+    var o2 = [["M", r2(sg[0].x1), r2(sg[0].y1)]], j;
+    dstr.push("M"+r2(sg[0].x1)+" "+r2(sg[0].y1));
+    for (j=0; j<sg.length; j++){
+      var g = sg[j];
+      if (g.type === "Q"){
+        o2.push(["Q", r2(g.x2), r2(g.y2), r2(g.x3), r2(g.y3)]);
+        dstr.push("Q"+r2(g.x2)+" "+r2(g.y2)+" "+r2(g.x3)+" "+r2(g.y3));
+      } else {
+        o2.push(["L", r2(g.x2), r2(g.y2)]);
+        dstr.push("L"+r2(g.x2)+" "+r2(g.y2));
+      }
+    }
+    dstr.push("Z");
+    ops.push(o2);
+  }
+  return { w:w, h:h, ops:ops, d:dstr.join(""), shapes:shapes };
+}
+
+/* ---------- saídas: SVG, PDF, PNG ---------- */
+function svgMarkup(res, color, withHeader){
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+res.w+' '+res.h+'" width="'+res.w+'" height="'+res.h+'">' +
+          '<path fill="'+color+'" fill-rule="evenodd" d="'+res.d+'"/></svg>';
+  return withHeader ? '<?xml version="1.0" encoding="UTF-8"?>\n'+s : s;
+}
+
+function pdfBlob(res, color){
+  var k = 0.75, pw = res.w*k, ph = res.h*k;
+  var rr = parseInt(color.slice(1,3),16)/255, gg = parseInt(color.slice(3,5),16)/255, bb = parseInt(color.slice(5,7),16)/255;
+  function n(v){ return (Math.round(v*1000)/1000).toString(); }
+  var c = [ "q", n(rr)+" "+n(gg)+" "+n(bb)+" rg", n(k)+" 0 0 "+n(-k)+" 0 "+n(ph)+" cm" ];
+  res.ops.forEach(function(sub){
+    var cx = 0, cy = 0;
+    sub.forEach(function(o){
+      if (o[0]==="M"){ c.push(n(o[1])+" "+n(o[2])+" m"); cx=o[1]; cy=o[2]; }
+      else if (o[0]==="L"){ c.push(n(o[1])+" "+n(o[2])+" l"); cx=o[1]; cy=o[2]; }
+      else if (o[0]==="Q"){
+        var c1x = cx + 2/3*(o[1]-cx), c1y = cy + 2/3*(o[2]-cy);
+        var c2x = o[3] + 2/3*(o[1]-o[3]), c2y = o[4] + 2/3*(o[2]-o[4]);
+        c.push(n(c1x)+" "+n(c1y)+" "+n(c2x)+" "+n(c2y)+" "+n(o[3])+" "+n(o[4])+" c");
+        cx=o[3]; cy=o[4];
+      }
+    });
+    c.push("h");
+  });
+  c.push("f*", "Q");
+  var stream = c.join("\n");
+  var objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+n(pw)+" "+n(ph)+"] /Contents 4 0 R /Resources << >> >>",
+    "<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream"
+  ];
+  var out = "%PDF-1.4\n", offs = [];
+  objs.forEach(function(o, i){ offs.push(out.length); out += (i+1)+" 0 obj\n"+o+"\nendobj\n"; });
+  var xref = out.length;
+  out += "xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n";
+  offs.forEach(function(o){ out += String(o).padStart(10,"0")+" 00000 n \n"; });
+  out += "trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  return new Blob([out], { type:"application/pdf" });
+}
+
+function pngBlob(res, color){
+  return new Promise(function(resolve, reject){
+    var sc = Math.max(1, Math.min(3000/Math.max(res.w,res.h), 8192/Math.max(res.w,res.h)));
+    var cv = document.createElement("canvas");
+    cv.width = Math.round(res.w*sc); cv.height = Math.round(res.h*sc);
+    var ctx = cv.getContext("2d");
+    ctx.scale(sc, sc);
+    ctx.fillStyle = color;
+    ctx.fill(new Path2D(res.d), "evenodd");
+    cv.toBlob(function(b){ b ? resolve(b) : reject(new Error("png")); }, "image/png");
+  });
+}
+
+/* ---------- interface ---------- */
+function currentColor(){
+  var r = document.querySelector('input[name="col"]:checked').value;
+  return r === "custom" ? $("custom").value : r;
+}
+function params(){ return { sens:+$("sens").value, fill:+$("fill").value }; }
+
+function setMeta(text, err){
+  if (!text) return;
+  $("status").className = "status" + (err ? " err" : "");
+  $("statusText").textContent = text;
+}
+function toast(text, err){ var t = $("toast"); t.textContent = text || ""; t.className = "toast" + (err ? " err" : ""); }
+function setBusy(on){
+  $("status").className = "status" + (on ? " busy" : (state.result && !state.result.empty ? " done" : ""));
+  if (on) $("statusText").textContent = "Convertendo seu logo…";
+}
+function enableDownloads(on){
+  ["dlSvg","dlPdf","dlPng","copySvg"].forEach(function(id){ $(id).disabled = !on; });
+}
+
+function renderResult(){
+  var res = state.result, color = state.color;
+  var light = color.toLowerCase() === "#ffffff";
+  $("preview").style.background = light ? "#1b1e24" : "#ffffff";
+  if (!res || res.empty){
+    $("preview").innerHTML = ""; enableDownloads(false);
+    if (res && res.empty){
+      $("status").className = "status err";
+      $("statusText").textContent = "Não encontrei o logo nessa imagem. Abra \u201cResultado não ficou bom?\u201d e aumente a sensibilidade.";
+    }
+    return;
+  }
+  $("preview").innerHTML = svgMarkup(res, color, false).replace("<svg ", '<svg role="img" aria-label="Prévia da silhueta" ');
+  enableDownloads(true);
+  $("status").className = "status done";
+  $("statusText").textContent = "Pronto! Escolha o formato abaixo.";
+}
+
+var timer = null;
+function scheduleConvert(delay){
+  clearTimeout(timer);
+  timer = setTimeout(runConvert, delay == null ? 180 : delay);
+}
+function runConvert(){
+  if (!state.img) return;
+  var token = ++state.run;
+  setBusy(true); toast("");
+  libReady.then(function(){
+    return new Promise(function(r){ setTimeout(r, 30); });
+  }).then(function(){
+    if (token !== state.run) return;
+    var res = convertImage(state.img, params());
+    if (token !== state.run) return;
+    state.result = res;
+    setBusy(false);
+    renderResult();
+  }).catch(function(err){
+    if (token !== state.run) return;
+    setBusy(false);
+    $("status").className = "status err";
+    $("statusText").textContent = "Não consegui converter essa imagem. Tente outro arquivo (PNG ou JPG).";
+    if (window.console) console.error(err);
+  });
+}
+
+function loadFile(file){
+  if (!file) return;
+  if (!/^image\//.test(file.type || "")){
+    setMeta("Esse arquivo não é uma imagem. Envie PNG, JPG ou WEBP.", true);
+    return;
+  }
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    if (state.url) URL.revokeObjectURL(state.url);
+    state.url = url; state.img = img; state.result = null;
+    state.name = (file.name || "logo").replace(/\.[^.]+$/, "").replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "") || "logo";
+    $("thumb").src = url;
+    $("fileName").textContent = file.name || "logo";
+    $("app").classList.add("loaded");
+    scheduleConvert(0);
+  };
+  img.onerror = function(){
+    URL.revokeObjectURL(url);
+    setMeta("Não consegui abrir essa imagem. Tente salvar de novo como PNG ou JPG.", true);
+  };
+  img.src = url;
+}
+
+/* ---------- downloads ---------- */
+var dlPromise = null;
+function getDownloads(){
+  if (!dlPromise){
+    dlPromise = (window.claude && window.claude.use) ? window.claude.use("downloads").catch(function(){ return null; }) : Promise.resolve(null);
+  }
+  return dlPromise;
+}
+function fallbackDownload(filename, data){
+  var blob = data instanceof Blob ? data : new Blob([data], { type:"text/plain" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function saveFile(filename, data){
+  return getDownloads().then(function(dl){
+    if (dl) return dl.save({ filename:filename, data:data }).then(function(){ toast("Pronto: " + filename + " foi enviado para download."); });
+    fallbackDownload(filename, data);
+    toast("Download iniciado. Se não aparecer, abra esta página em outra janela do navegador.");
+  }).catch(function(e){
+    if (e && e.code === "declined") return;
+    toast("Não consegui salvar o arquivo. Tente de novo.", true);
+  });
+}
+
+$("dlSvg").addEventListener("click", function(){
+  if (!state.result) return;
+  saveFile(state.name+"-silhueta.svg", svgMarkup(state.result, state.color, true));
+});
+$("dlPdf").addEventListener("click", function(){
+  if (!state.result) return;
+  saveFile(state.name+"-silhueta.pdf", pdfBlob(state.result, state.color));
+});
+$("dlPng").addEventListener("click", function(){
+  if (!state.result) return;
+  pngBlob(state.result, state.color).then(function(b){ return saveFile(state.name+"-silhueta.png", b); })
+    .catch(function(){ toast("Não consegui gerar o PNG.", true); });
+});
+$("copySvg").addEventListener("click", function(){
+  if (!state.result) return;
+  var txt = svgMarkup(state.result, state.color, false);
+  try {
+    navigator.clipboard.writeText(txt).then(function(){ toast("Código SVG copiado."); }, function(){ toast("Não consegui copiar. Use o botão Baixar SVG.", true); });
+  } catch (e){ toast("Não consegui copiar. Use o botão Baixar SVG.", true); }
+});
+
+/* ---------- eventos ---------- */
+$("file").addEventListener("change", function(e){ loadFile(e.target.files[0]); e.target.value = ""; });
+$("reset").addEventListener("click", function(){ $("file").click(); });
+
+var drop = $("drop");
+["dragenter","dragover"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ if (e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]); });
+window.addEventListener("dragover", function(e){ e.preventDefault(); });
+window.addEventListener("drop", function(e){ e.preventDefault(); if (e.target.closest && !e.target.closest("#drop") && e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", function(e){
+  var items = (e.clipboardData && e.clipboardData.items) || [];
+  for (var i=0; i<items.length; i++){
+    if (items[i].kind === "file" && /^image\//.test(items[i].type)){ loadFile(items[i].getAsFile()); e.preventDefault(); return; }
+  }
+});
+
+$("sens").addEventListener("input", function(){ scheduleConvert(); });
+$("fill").addEventListener("input", function(){ $("fillVal").textContent = FILL_NAMES[+$("fill").value]; scheduleConvert(); });
+Array.prototype.forEach.call(document.querySelectorAll('input[name="col"]'), function(r){
+  r.addEventListener("change", function(){ state.color = currentColor(); renderResult(); });
+});
+$("custom").addEventListener("input", function(){
+  document.querySelector('input[name="col"][value="custom"]').checked = true;
+  state.color = currentColor(); renderResult();
+});
+$("defaults").addEventListener("click", function(){
+  $("sens").value = DEFAULTS.sens; $("fill").value = DEFAULTS.fill; $("fillVal").textContent = FILL_NAMES[DEFAULTS.fill];
+  document.querySelector('input[name="col"][value="#000000"]').checked = true;
+  state.color = DEFAULTS.color; renderResult(); scheduleConvert(0);
+});
+
+/* gancho para testes automatizados */
+window.__loadFile = loadFile;
+window.__state = state;
+})();
+</script>
+</body>
+</html>
